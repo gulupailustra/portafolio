@@ -54,25 +54,81 @@
   var chips = Array.prototype.slice.call(document.querySelectorAll(".chip"));
   var cats = chips.map(function (c) { return c.dataset.cat; });
   var current = "todo";
+  var tiles = gallery ? Array.prototype.slice.call(gallery.children) : [];
+  var EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)", EASE_IN_OUT = "cubic-bezier(0.77, 0, 0.175, 1)";
+  var ENTER_DELAYS = [30, 60, 85, 105, 120, 130];
+  function inCat(li, cat) { return cat === "todo" || (" " + li.dataset.cats + " ").indexOf(" " + cat + " ") !== -1; }
+  function reducedMotion() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+
+  // Contadores de los filtros: se calculan con las tarjetas de la galería, así no se desactualizan
+  if (gallery) chips.forEach(function (c) {
+    var el = c.querySelector(".n");
+    if (el) el.textContent = tiles.filter(function (li) { return inCat(li, c.dataset.cat); }).length;
+  });
 
   function announceCount() {
     var s = document.getElementById("filter-status");
     if (!s || !gallery) return;
-    var n = gallery.querySelectorAll("li:not([hidden])").length;
+    var n = tiles.filter(function (li) { return !li.hidden; }).length;
     var en = root.getAttribute("data-lang") === "en";
     var chip = chips.filter(function (c) { return c.dataset.cat === current; })[0];
     var name = chip ? chip.querySelector("[data-l='" + (en ? "en" : "es") + "']").textContent : "";
     if (current === "todo") s.textContent = en ? "Showing all " + n + " projects" : "Mostrando los " + n + " proyectos";
-    else s.textContent = en ? "Showing " + n + " projects in " + name : "Mostrando " + n + " proyectos de " + name;
+    else s.textContent = en ? "Showing " + n + (n === 1 ? " project" : " projects") + " in " + name : "Mostrando " + n + (n === 1 ? " proyecto" : " proyectos") + " de " + name;
   }
 
-  function setCat(cat, remember) {
+  // Al filtrar, tres grupos se mueven a la vez (unos 300 ms): las tarjetas que salen se desvanecen
+  // fuera del flujo, las que se quedan se deslizan a su nuevo lugar y las que entran aparecen en ola.
+  // Si se toca otro filtro a mitad de camino, todo sigue desde donde va.
+  function setCat(cat, remember, animate) {
     if (cats.indexOf(cat) === -1) cat = "todo";
+    if (animate && cat === current) return;
     current = cat;
     chips.forEach(function (c) { c.setAttribute("aria-pressed", String(c.dataset.cat === cat)); });
-    if (gallery) gallery.querySelectorAll("li").forEach(function (li) {
-      li.hidden = !(cat === "todo" || (" " + li.dataset.cats + " ").indexOf(" " + cat + " ") !== -1);
-    });
+    if (gallery) {
+      var motion = animate && typeof gallery.animate === "function";
+      var still = motion && reducedMotion();
+      var box = null;
+      if (motion) {
+        box = gallery.getBoundingClientRect();
+        tiles.forEach(function (li) { li._from = li.hidden ? null : li.getBoundingClientRect(); });
+        if (gallery.getAnimations) gallery.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
+        Array.prototype.slice.call(gallery.querySelectorAll(".ghost")).forEach(function (g) { g.remove(); });
+      }
+      tiles.forEach(function (li) { li.hidden = !inCat(li, cat); });
+      if (motion) {
+        var k = 0;
+        tiles.forEach(function (li) {
+          var from = li._from, shown = !li.hidden;
+          li._from = null;
+          if (from && !shown) {
+            if (still) return;
+            var gh = li.cloneNode(true);
+            gh.hidden = false; gh.classList.add("ghost");
+            gh.setAttribute("aria-hidden", "true"); gh.setAttribute("inert", ""); gh.removeAttribute("data-cats");
+            gh.style.left = (from.left - box.left) + "px"; gh.style.top = (from.top - box.top) + "px";
+            gh.style.width = from.width + "px"; gh.style.height = from.height + "px";
+            gallery.appendChild(gh);
+            gh.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.96)" }],
+              { duration: 150, easing: EASE_OUT, fill: "forwards" }).onfinish = function () { gh.remove(); };
+          } else if (from && shown) {
+            if (still) return;
+            var to = li.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top;
+            if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+              li.style.zIndex = "2"; // la tarjeta que viaja pasa por encima de las que entran
+              var mv = li.animate([{ transform: "translate(" + dx + "px, " + dy + "px)" }, { transform: "none" }],
+                { duration: 280, easing: EASE_IN_OUT });
+              mv.onfinish = mv.oncancel = (function (el) { return function () { el.style.zIndex = ""; }; })(li);
+            }
+          } else if (!from && shown) {
+            var delay = still ? 0 : ENTER_DELAYS[Math.min(k, ENTER_DELAYS.length - 1)];
+            k++;
+            li.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }],
+              { duration: still ? 150 : 180, delay: delay, easing: EASE_OUT, fill: "backwards" });
+          }
+        });
+      }
+    }
     if (remember) put("sessionStorage", CAT_KEY, cat);
     announceCount();
   }
@@ -95,7 +151,7 @@
     if (b) { setLang(b.dataset.set); put("localStorage", LANG_KEY, b.dataset.set); return; }
 
     var chip = ev.target.closest(".chip");
-    if (chip) { setCat(chip.dataset.cat, true); return; }
+    if (chip) { setCat(chip.dataset.cat, true, true); return; }
 
     var op = ev.target.closest("[data-open]");
     if (op) { if (!op.closest("dialog")) opener = op; openStory(op.getAttribute("data-open")); return; }
@@ -141,8 +197,9 @@
     // Paso manual: la imagen nueva entra deslizándose (de derecha a izquierda al avanzar), sin fundido
     var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var busy = false;
+    var finishNow = null; // termina al instante el paso en curso, para que un gesto nuevo nunca quede ignorado
     function place(el, x, anim) {
-      el.style.transition = anim ? "transform .5s cubic-bezier(.22,.61,.36,1)" : "none";
+      el.style.transition = anim ? "transform .4s cubic-bezier(0.23, 1, 0.32, 1)" : "none";
       el.style.visibility = "visible"; el.style.opacity = "1"; el.style.zIndex = "1";
       el.style.transform = "translateX(" + x + "px)";
     }
@@ -154,9 +211,11 @@
       void hero.offsetWidth;
       els.forEach(function (el) { el.style.transition = ""; });
       busy = false;
+      finishNow = null;
     }
     function slideTo(k, dir, fromDx) {
       k = (k + slides.length) % slides.length;
+      if (busy && finishNow) finishNow();
       if (k === cur || busy) return;
       if (still) { show(k); return; }
       busy = true;
@@ -166,6 +225,7 @@
       place(a, -dir * W, true); place(n, 0, true);
       var done = false;
       function fin() { if (done) return; done = true; settle([a, n], k); }
+      finishNow = fin;
       n.addEventListener("transitionend", fin, { once: true });
       setTimeout(fin, 700);
     }
@@ -187,11 +247,13 @@
     document.addEventListener("visibilitychange", schedule);
 
     // Arrastrar con el mouse o deslizar con el dedo: la imagen sigue el gesto y deja ver la siguiente
-    var startX = null, startY = 0, dx = 0, dragging = false, moved = false, peek = null, dir = 0;
+    var startX = null, startY = 0, startT = 0, dx = 0, dragging = false, moved = false, peek = null, dir = 0;
     hero.addEventListener("dragstart", function (e) { e.preventDefault(); });
     hero.addEventListener("pointerdown", function (e) {
-      if (busy || (e.pointerType === "mouse" && e.button !== 0)) return;
-      startX = e.clientX; startY = e.clientY; dx = 0; dragging = false; moved = false; peek = null; dir = 0;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (busy && finishNow) finishNow();
+      if (busy) return;
+      startX = e.clientX; startY = e.clientY; startT = Date.now(); dx = 0; dragging = false; moved = false; peek = null; dir = 0;
     });
     hero.addEventListener("pointermove", function (e) {
       if (startX === null) return;
@@ -215,12 +277,15 @@
       var W = hero.clientWidth, a = slides[cur];
       if (dragging) {
         moved = true;
-        if (Math.abs(dx) > Math.min(80, W * 0.12)) {
+        // Avanza si el arrastre es largo o si es un gesto rápido (más de 0,11 px por milisegundo)
+        var fast = Math.abs(dx) / Math.max(1, Date.now() - startT) > 0.11;
+        if (Math.abs(dx) > Math.min(80, W * 0.12) || (fast && Math.abs(dx) > 20)) {
           busy = true;
           var k = (cur + dir + slides.length) % slides.length, n = peek;
           place(a, -dir * W, true); place(n, 0, true);
           var done = false;
           var fin = function () { if (done) return; done = true; settle([a, n], k); };
+          finishNow = fin;
           n.addEventListener("transitionend", fin, { once: true });
           setTimeout(fin, 700);
           schedule();
@@ -228,7 +293,10 @@
           busy = true;
           var p2 = peek;
           place(a, 0, true); if (p2) place(p2, dir * W, true);
-          setTimeout(function () { settle(p2 ? [a, p2] : [a], cur); }, 520);
+          var back = false;
+          var finBack = function () { if (back) return; back = true; settle(p2 ? [a, p2] : [a], cur); };
+          finishNow = finBack;
+          setTimeout(finBack, 450);
         }
       }
       hero.classList.remove("is-dragging");
@@ -343,8 +411,10 @@
   // Modo oscuro: el botón guarda la elección; sin elección se sigue el tema del sistema
   var THEME_KEY = "gulupa-theme";
   var themeBtns = document.querySelectorAll(".theme-btn");
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
   function applyTheme(t, save) {
     root.setAttribute("data-theme", t);
+    if (themeMeta) themeMeta.setAttribute("content", t === "dark" ? "#17111c" : "#f2ebf7");
     themeBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(t === "dark")); });
     if (save) put("localStorage", THEME_KEY, t);
   }
