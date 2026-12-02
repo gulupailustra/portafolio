@@ -710,3 +710,88 @@ html.scrolled .to-top:active, html.scrolled .fab-mail:active { transform: scale(
 .client-list .logo { display: block; max-width: 100%; background-color: var(--ink-soft); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: center; mask-position: center; }
 @media (max-width: 600px) { .client-list { gap: 22px 30px; } .client-list .logo { zoom: .82; } }
 @media (forced-colors: active) { .client-list .logo { forced-color-adjust: none; background-color: CanvasText; } }
+
+/* Botón «Copiar correo» animado con resortes (stiffness/damping del componente Copy button:
+   etiqueta 260/20, ícono 420/18, ancho 300/24). El movimiento lo calcula main.js. */
+.copy-btn { gap: 0.6rem; overflow: hidden; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), border-color .2s var(--ease-out); }
+.copy-btn.is-copied { background: var(--accent); color: var(--accent-ink); }
+.cb-icon { display: grid; width: 18px; height: 18px; flex: none; }
+.cb-icon svg { grid-area: 1 / 1; width: 18px; height: 18px; transform-origin: 50% 50%; will-change: transform, opacity; }
+.cb-check { opacity: 0; transform: scale(.4); }
+.cb-label { display: block; height: 1.15em; line-height: 1.15em; overflow: hidden; white-space: nowrap; }
+.cb-roll { display: block; will-change: transform; }
+.cb-line { display: block; height: 1.15em; }
+
+/* Puntos del carrusel: una píldora que se estira entre puntos con dos resortes (componente Pagination dots).
+   Al avanzar, el borde delantero va rígido (520/34) y el trasero blando (140/18); al retroceder se invierten. */
+.h-dots { position: relative; display: flex; align-items: center; }
+.h-dot::before { width: 8px; height: 8px; border: 0; background: var(--ink-soft); background: color-mix(in srgb, var(--accent) 72%, var(--paper)); transform: none; transition: background .2s var(--ease-out); }
+.h-dot[aria-current="true"]::before { background: color-mix(in srgb, var(--accent) 72%, var(--paper)); transform: none; }
+@media (hover: hover) and (pointer: fine) { .h-dot:hover::before, .h-dot[aria-current="true"]:hover::before { background: var(--accent); } }
+.h-pill { position: absolute; left: 0; top: 50%; width: 20px; height: 8px; margin-top: -4px; border-radius: 4px; background: var(--accent); pointer-events: none; transform-origin: 0 50%; will-change: transform, width; }
+@media (forced-colors: active) { .h-pill { forced-color-adjust: none; background: Highlight; } }
+
+/* Botón «Comentarios» del pie (componente Morph popover de Kokonut UI, MIT): el botón crece hasta el
+   formulario y se encoge en «¡Gracias!». Resorte de forma: duración 0,42 s y rebote 0,14 (≈ rigidez 365, amortiguación 33). */
+.foot-end { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.4rem; }
+@media (max-width: 700px) { .foot-end { width: 100%; justify-content: space-between; } }
+.fb { position: relative; height: 44px; }
+.fb-shell { position: absolute; right: 0; bottom: 0; z-index: 30; overflow: hidden; height: 44px; border-radius: 22px;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(47, 30, 58, .06);
+  transition: box-shadow .2s var(--ease-out); }
+.fb.is-left .fb-shell { right: auto; left: 0; }
+.fb.is-open .fb-shell, .fb.is-sending .fb-shell { box-shadow: 0 18px 40px rgba(47, 30, 58, .18); }
+.fb-head { position: absolute; left: 0; top: 0; height: 42px; display: flex; align-items: center; gap: 0.5rem; padding: 0 1rem;
+  white-space: nowrap; font: 500 0.92rem/1 var(--f-display); pointer-events: none; transition: opacity .2s var(--ease-out); }
+.fb-ic { width: 16px; height: 16px; flex: none; color: var(--accent-text); }
+.fb-open { position: absolute; inset: 0; width: 100%; border: 0; margin: 0; padding: 0; background: transparent; cursor: pointer; border-radius: inherit; }
+@media (hover: hover) and (pointer: fine) { .fb.is-idle .fb-shell:hover { background: var(--paper-2); } }
+.fb.is-idle .fb-shell:has(.fb-open:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+.fb-open:focus-visible { outline: none; }
+.fb-form { position: absolute; left: 0; top: 40px; display: flex; flex-direction: column; opacity: 0; }
+.fb-form textarea { display: block; width: 100%; height: 7rem; resize: none; border: 0; outline: 0; background: transparent; color: var(--ink);
+  font: 400 0.95rem/1.55 var(--f-body); padding: 0.35rem 1rem 0.5rem; opacity: 0; transform: translateY(4px); filter: blur(4px); }
+.fb-form textarea::placeholder { color: var(--ink-soft); opacity: .85; }
+.fb-form textarea:disabled { opacity: .6; }
+.fb-bot { position: absolute; left: -9999px; }
+.fb-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.55rem 0.6rem 0.55rem 1rem;
+  border-top: 1px solid var(--line); background: var(--paper-2); opacity: 0; transform: translateY(4px); filter: blur(4px); }
+.fb-hint { display: flex; align-items: center; gap: 0.25rem; color: var(--ink-soft); font: 400 0.75rem/1 var(--f-display); }
+.fb-hint kbd { font: 500 0.7rem/1 var(--f-display); padding: 0.2rem 0.3rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink-soft); }
+.fb-hint > span { margin-left: 0.25rem; }
+.fb-send { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 1rem; border: 0; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font: 500 0.85rem/1 var(--f-display); cursor: pointer; transition: background .15s ease, opacity .15s ease; }
+.fb-send:disabled { cursor: not-allowed; opacity: .45; }
+.fb-send:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.fb-spin { width: 14px; height: 14px; display: none; animation: fb-spin .8s linear infinite; }
+.fb-s-busy { display: none; }
+.fb.is-sending .fb-spin, .fb.is-sending .fb-s-busy { display: inline-flex; }
+.fb.is-sending .fb-s-idle { display: none; }
+@keyframes fb-spin { to { transform: rotate(360deg); } }
+.fb-sent { position: absolute; inset: 0; display: flex; align-items: center; padding: 0 1rem; white-space: nowrap; opacity: 0; filter: blur(4px); pointer-events: none;
+  font: 500 0.92rem/1 var(--f-display); }
+.fb-sent-in { display: inline-flex; align-items: center; gap: 0.5rem; }
+.fb-ok { width: 16px; height: 16px; color: var(--accent-text); }
+.fb-ok path { stroke-dasharray: 12; stroke-dashoffset: 12; }
+.fb.is-sent .fb-ok path { stroke-dashoffset: 0; transition: stroke-dashoffset .3s cubic-bezier(.23, 1, .32, 1) .2s; }
+.fb-err { position: absolute; right: 0; bottom: calc(100% + 8px); margin: 0; font-size: var(--step--1); color: var(--accent-text); white-space: nowrap; }
+.fb-err:empty { display: none; }
+.fb.is-left .fb-err { right: auto; left: 0; }
+@media (prefers-reduced-motion: reduce) { .fb-spin { animation: none; } .fb.is-sent .fb-ok path { transition: none; } }
+@media (forced-colors: active) { .fb-shell { border-color: CanvasText; } }
+@media (pointer: coarse) { .fb-hint { visibility: hidden; } }
+
+/* Lupa en la galería de la tienda (a partir del componente Glass lens): una sola copia de la foto, ampliada 2,5 veces
+   y nítida hasta el borde, para ver los detalles del producto. Sigue el puntero con resortes. */
+.pg-hint { margin: 0 auto 0 1rem; font-size: var(--step--1); color: var(--ink-soft); }
+.pg-hint .h-touch { display: none; }
+@media (hover: none), (pointer: coarse) { .pg-hint .h-fine { display: none; } .pg-hint .h-touch { display: inline; } }
+@media (max-width: 700px) { .pg-hint { display: none; } }
+.pg-fig.lens-on { cursor: none; }
+.lens { --d: 168px; position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  border-radius: 50%; overflow: hidden; pointer-events: none; opacity: 0; transform: scale(.5); z-index: 2;
+  border: 3px solid var(--paper); background: var(--paper);
+  box-shadow: 0 14px 34px rgba(47, 30, 58, .32), 0 2px 6px rgba(47, 30, 58, .2); }
+.lens::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(47, 30, 58, .18); }
+.lens-l { position: absolute; inset: 0; background-repeat: no-repeat; image-rendering: auto; }
+@media (pointer: coarse) { .lens { --d: 136px; } }
