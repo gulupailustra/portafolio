@@ -795,3 +795,14 @@ html.scrolled .to-top:active, html.scrolled .fab-mail:active { transform: scale(
 .lens::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(47, 30, 58, .18); }
 .lens-l { position: absolute; inset: 0; background-repeat: no-repeat; image-rendering: auto; }
 @media (pointer: coarse) { .lens { --d: 136px; } }
+
+/* Franja de inicio: «contar», «jugar» y «enseñar» ruedan letra por letra (componente Word roll).
+   Letras: resorte 420/26 con escalonado de 22 ms al salir y 28 ms al entrar; ancho del hueco: 320/30.
+   Hace un solo recorrido y termina en la frase completa. */
+.wr { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 0.45em; }
+.wr-lead { line-height: 1.3em; }
+.wr-slot { position: relative; display: inline-block; font-weight: 750; height: 1.3em; line-height: 1.3em; white-space: nowrap; clip-path: inset(-0.05em 0 -0.05em 0); }
+.wr-w { display: inline-block; white-space: nowrap; }
+.wr-slot .wr-w:not(.wr-static) { position: absolute; left: 0; top: 0; }
+.wr-c { display: inline-block; will-change: transform, opacity; }
+@media (max-width: 700px) { .wr-lead { flex-basis: 100%; } }

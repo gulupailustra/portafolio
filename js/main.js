@@ -416,6 +416,66 @@
   });
   function copiedAnim(btn) { if (btn._copied) btn._copied(); }
 
+  // Franja de inicio (Word roll): las palabras ruedan letra por letra con resortes y el hueco se ajusta al ancho.
+  // Letras 420/26, ancho 320/30, una palabra cada 2,4 s; un solo recorrido que termina en la frase completa.
+  var wrSlot = document.querySelector(".wr-slot");
+  if (wrSlot) {
+    var WR = { es: ["contar", "jugar", "enseñar", "contar, jugar y enseñar"], en: ["tell", "play", "teach", "tell, play and teach"] };
+    var wrLang = function () { return root.getAttribute("data-lang") === "en" ? "en" : "es"; };
+    var wrCur = null, wrW = { x: 0 }, wrTimer = null, wrIdx = 0;
+    var wrMake = function (text) {
+      var w = document.createElement("span"); w.className = "wr-w";
+      w._c = Array.prototype.map.call(text, function (ch) {
+        var c = document.createElement("span"); c.className = "wr-c"; c.textContent = ch === " " ? "\u00a0" : ch; w.appendChild(c); return c;
+      });
+      return w;
+    };
+    var wrSetY = function (c, y) { c.style.transform = "translateY(" + (y * 105) + "%)"; c.style.opacity = Math.max(0, Math.min(1, 1 - Math.abs(y) * 0.9)); };
+    var wrPlace = function (text, animate) {
+      var w = wrMake(text); wrSlot.appendChild(w);
+      var width = w.offsetWidth, old = wrCur; wrCur = w;
+      if (!animate || reduceMotion) {
+        wrSlot.querySelectorAll(".wr-w").forEach(function (x) { if (x !== w) x.remove(); });
+        wrW.x = width; wrSlot.style.width = width + "px"; return;
+      }
+      w._c.forEach(function (c, k) {
+        wrSetY(c, 1); var st = {};
+        setTimeout(function () { spring(1, 0, 420, 26, function (y) { wrSetY(c, y); }, st); }, (0.06 + k * 0.028) * 1000);
+      });
+      if (old) {
+        old._c.forEach(function (c, k) {
+          var st = {};
+          setTimeout(function () { spring(0, -1, 420, 26, function (y) { wrSetY(c, y); }, st); }, k * 22);
+        });
+        setTimeout(function () { old.remove(); }, 1000);
+      }
+      wrW = spring(wrW.x, width, 320, 30, function (x) { wrW.x = x; wrSlot.style.width = x + "px"; }, wrW);
+    };
+    var wrNext = function () {
+      wrIdx++; var list = WR[wrLang()];
+      if (wrIdx >= list.length) return;
+      wrPlace(list[wrIdx], true);
+      if (wrIdx < list.length - 1) wrTimer = setTimeout(wrNext, 2400);
+    };
+    // en la portada rueda siempre; en las demás páginas, solo la primera vez de cada visita
+    var wrHome = !!wrSlot.closest("h1"), wrSeen = get("sessionStorage", "gulupa-wr") === "1";
+    put("sessionStorage", "gulupa-wr", "1");
+    var wrStart = function () {
+      clearTimeout(wrTimer);
+      var st = wrSlot.querySelector(".wr-static"); if (st) st.remove();
+      var list = WR[wrLang()];
+      if (reduceMotion || (!wrHome && wrSeen)) { wrIdx = list.length - 1; wrPlace(list[wrIdx], false); return; }
+      wrIdx = 0; wrPlace(list[0], false);
+      wrTimer = setTimeout(wrNext, 2400);
+    };
+    var wrGo = function () { if (document.fonts && document.fonts.ready) document.fonts.ready.then(wrStart); else wrStart(); };
+    // al cambiar de idioma, muestra la frase completa en el idioma nuevo, sin animación
+    new MutationObserver(function () { clearTimeout(wrTimer); var list = WR[wrLang()]; wrIdx = list.length - 1; wrPlace(list[wrIdx], false); })
+      .observe(root, { attributes: true, attributeFilter: ["data-lang"] });
+    if (document.hidden) document.addEventListener("visibilitychange", function once() { if (!document.hidden) { document.removeEventListener("visibilitychange", once); wrGo(); } });
+    else wrGo();
+  }
+
   // Botón «Comentarios» del pie (Morph popover de Kokonut UI, MIT, rehecho sin librerías).
   // La forma (ancho, alto y esquinas) usa un resorte de 0,42 s con rebote 0,14; los contenidos entran con 0,2 s.
   // El texto se envía con Web3Forms a la clave de data-key; sin clave, abre el correo de quien escribe.
