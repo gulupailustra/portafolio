@@ -730,10 +730,21 @@
     // Con mouse aparece al pasar sobre la foto; en pantallas táctiles, al mantenerla presionada.
     var lens = pg.querySelector(".lens"), layers = lens.querySelectorAll(".lens-l");
     var ZOOM = [2.5]; // un solo aumento, nítido hasta el borde
-    var lx = {}, ly = {}, ls = {}, lPos = { x: 0, y: 0 }, lScale = 0.5, lOn = false, holdT = null, holding = false;
+    var lx = {}, ly = {}, ls = {}, lPos = { x: 0, y: 0 }, lScale = 0.5, lOn = false, lTouch = false, holdT = null, holding = false;
     function lensDraw() {
       var r = pgImg.getBoundingClientRect(), f = pgFig.getBoundingClientRect(), d = lens.offsetWidth;
-      lens.style.transform = "translate(" + (lPos.x + r.left - f.left) + "px," + (lPos.y + r.top - f.top) + "px) scale(" + lScale + ")";
+      var cx = lPos.x + r.left - f.left, cy = lPos.y + r.top - f.top;
+      if (lTouch) {
+        // con el dedo, la lupa sube por encima de él para que no tape lo que se amplía;
+        // si no cabe arriba, se corre hacia el lado con más espacio
+        var s = pgFig.parentElement.getBoundingClientRect(), m = 6, A = d / 2 + 40;
+        var top = s.top - f.top + d / 2 + m, left = s.left - f.left + d / 2 + m, right = s.right - f.left - d / 2 - m;
+        var ty = cy - A, def = Math.max(0, top - ty), k = Math.min(1, def / A);
+        var dir = (cx - left) > (right - cx) ? -1 : 1;
+        cx = Math.max(left, Math.min(right, cx + dir * k * (d / 2 + 48)));
+        cy = Math.max(top, ty);
+      }
+      lens.style.transform = "translate(" + cx + "px," + cy + "px) scale(" + lScale + ")";
       lens.style.opacity = Math.max(0, Math.min(1, (lScale - 0.5) / 0.5));
       for (var i = 0; i < layers.length; i++) {
         var z = ZOOM[i];
@@ -768,7 +779,7 @@
     pgFig.addEventListener("pointermove", function (e) {
       if (e.pointerType === "mouse" || e.pointerType === "pen") {
         var inside = inImg(e);
-        if (inside && !lOn) { lensMove(e, true); lensShow(true); }
+        if (inside && !lOn) { lTouch = false; lensMove(e, true); lensShow(true); }
         else if (!inside && lOn) lensShow(false);
         if (inside) lensMove(e);
       } else if (holding) { e.preventDefault(); lensMove(e); }
@@ -778,7 +789,7 @@
     pgFig.addEventListener("pointerdown", function (e) {
       if (e.pointerType !== "touch" || !inImg(e)) return;
       clearTimeout(holdT);
-      holdT = setTimeout(function () { holding = true; pgX = null; pgFig.style.touchAction = "none"; lensMove(e, true); lensShow(true); }, 260);
+      holdT = setTimeout(function () { holding = true; lTouch = true; pgX = null; pgFig.style.touchAction = "none"; lensMove(e, true); lensShow(true); }, 260);
     });
     function endHold() { clearTimeout(holdT); holdT = null; if (holding) { holding = false; pgFig.style.touchAction = ""; lensShow(false); } }
     pgFig.addEventListener("pointerup", endHold);

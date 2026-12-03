@@ -794,7 +794,7 @@ html.scrolled .to-top:active, html.scrolled .fab-mail:active { transform: scale(
   box-shadow: 0 14px 34px rgba(47, 30, 58, .32), 0 2px 6px rgba(47, 30, 58, .2); }
 .lens::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(47, 30, 58, .18); }
 .lens-l { position: absolute; inset: 0; background-repeat: no-repeat; image-rendering: auto; }
-@media (pointer: coarse) { .lens { --d: 136px; } }
+@media (pointer: coarse) { .lens { --d: min(240px, 62vw); } }
 
 /* Franja de inicio: «contar», «jugar» y «enseñar» ruedan letra por letra (componente Word roll).
    Letras: resorte 420/26 con escalonado de 22 ms al salir y 28 ms al entrar; ancho del hueco: 320/30.
@@ -806,3 +806,45 @@ html.scrolled .to-top:active, html.scrolled .fab-mail:active { transform: scale(
 .wr-slot .wr-w:not(.wr-static) { position: absolute; left: 0; top: 0; }
 .wr-c { display: inline-block; will-change: transform, opacity; }
 @media (max-width: 700px) { .wr-lead { flex-basis: 100%; } }
+
+/* Botón de hoja de vida en Sobre mí */
+.about-cta { margin-top: 0.4rem; }
+.btn .dl { width: 1.1em; height: 1.1em; flex: none; margin-left: -0.15em; }
+/* Hoja de vida: solo para ver, en una ventana emergente con el mismo diseño del documento */
+.lb.hv { width: min(940px, calc(100vw - 48px)); }
+@media (max-width: 700px) { .lb.hv { width: 100vw; } }
+.hv .lb-body { background: var(--paper-2); padding: clamp(0px, 3vw, 32px); }
+.hv-sheet { --hv-ink: #2c1d34; --hv-soft: #614e6c; --hv-acc: #69437f; --hv-line: #e8dcef;
+  background: #fff; color: var(--hv-ink); max-width: 816px; width: 100%; margin: 0 auto; padding: clamp(22px, 6vw, 60px) clamp(18px, 6.5vw, 64px);
+  border-radius: 6px; box-shadow: 0 8px 30px rgba(44, 29, 52, .14); font: 400 0.96rem/1.5 var(--f-body); font-variant-ligatures: none; }
+.hv-sheet h3, .hv-sheet h4, .hv-sheet p, .hv-sheet ul { margin: 0; }
+.hv-sheet a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.hv-head { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; padding-bottom: 14px; border-bottom: 3px solid var(--accent); }
+.hv-head img { width: clamp(64px, 14vw, 104px); height: auto; display: block; }
+.hv-name { font: 700 clamp(1.9rem, 1.4rem + 2vw, 2.4rem)/1 var(--f-display); letter-spacing: -0.01em; }
+.hv-sheet .hv-role { margin-top: 6px; font: 600 1.05rem/1.3 var(--f-title); color: var(--hv-acc); }
+.hv-sheet .hv-contact { margin-top: 8px; font-size: 0.9rem; color: var(--hv-soft); display: flex; flex-wrap: wrap; gap: 2px 0; }
+.hv-sheet .hv-contact > * { white-space: nowrap; }
+.hv-sheet .hv-contact > * + *::before { content: "·"; margin: 0 7px; color: var(--accent); display: inline-block; }
+.hv-sheet .mail { font: inherit; text-decoration: underline; text-decoration-thickness: 1px; user-select: text; }
+.hv-sheet section { margin-top: 20px; }
+.hv-sheet h3 { font: 700 0.95rem/1.2 var(--f-title); text-transform: uppercase; letter-spacing: 0.06em; color: var(--hv-acc); padding-bottom: 5px; margin-bottom: 10px; border-bottom: 1px solid var(--hv-line); }
+.hv-sheet p + p { margin-top: 7px; }
+.hv-sheet .hv-job + .hv-job { margin-top: 13px; }
+.hv-sheet .hv-line { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 14px; align-items: baseline; }
+.hv-sheet h4 { font: 600 0.98rem/1.35 var(--f-title); }
+.hv-sheet .hv-date { flex: none; font-weight: 500; color: var(--hv-acc); }
+.hv-sheet .hv-sub { font-weight: 500; color: var(--hv-soft); }
+.hv-sheet .hv-lead-job { margin-bottom: 12px; }
+.hv-sheet ul { padding-left: 1.1em; margin-top: 3px; }
+.hv-sheet li { margin-top: 2px; }
+.hv-sheet li::marker { color: var(--accent); }
+.hv-sheet em { font-style: normal; font-weight: 500; }
+.hv-sheet b { font-weight: 600; }
+.hv-sheet .hv-skills p { margin-top: 4px; }
+.hv-sheet .hv-others { margin-top: 12px; }
+.hv-sheet .hv-firm { margin-top: 18px !important; padding-top: 14px; border-top: 1px solid var(--hv-line); }
+.hv-sheet .hv-mini { margin-top: 6px; font: 600 0.76rem/1.3 var(--f-title); text-transform: uppercase; letter-spacing: 0.05em; color: var(--hv-soft); }
+.hv-sheet .hv-mini + ul { margin-top: 1px; }
+@media (max-width: 700px) { .hv-head { grid-template-columns: 1fr 64px; align-items: start; } .hv-sheet .hv-contact { flex-direction: column; align-items: flex-start; } .hv-sheet .hv-contact > * + *::before { content: none; } .hv .lb-body { padding: 0; } .hv-sheet { border-radius: 0; box-shadow: none; } }
+@media print { .hv { display: none !important; } }
