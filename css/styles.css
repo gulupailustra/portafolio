@@ -600,6 +600,7 @@ h1 abbr, .tile abbr, .next abbr, .lb abbr { text-decoration: none; }
 
 /* Página de la tienda */
 .shop-page .shop { border-top: 0; padding-top: clamp(32px, 6vw, 72px); }
+.shop-page .shop .wrap { max-width: none; }
 .shop-page .shop-head h1 { font-size: var(--step-4, var(--step-3)); }
 .product-body h2 { font-size: var(--step-2); }
 .how { margin-top: clamp(48px, 7vw, 88px); max-width: 70ch; }
