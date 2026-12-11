@@ -823,4 +823,20 @@
     window.addEventListener("load", mSync);
     mSync();
   }
+
+  // Videos decorativos (franja «en manada»): se reproducen sin sonido solo mientras se ven, y nunca con movimiento reducido
+  (function () {
+    var vids = document.querySelectorAll("video[data-autoplay]");
+    if (!vids.length) return;
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || !("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting) { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        else v.pause();
+      });
+    }, { threshold: 0.15 });
+    vids.forEach(function (v) { v.muted = true; io.observe(v); });
+  })();
 })();

@@ -635,9 +635,14 @@ h1 abbr, .tile abbr, .next abbr, .lb abbr { text-decoration: none; }
 @media (max-width: 700px) { .ms-prev { left: 4px; } .ms-next { right: 4px; } }
 
 /* Banner de la página de tienda */
+.shop-page { --banner-h: clamp(280px, 42vw, min(720px, 74vh)); }
 .shop-banner { background: #fff; border-bottom: 1px solid var(--line); }
-.shop-banner img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; }
-@media (max-width: 700px) { .shop-banner img { aspect-ratio: 2 / 1; height: auto; object-position: 49% 50%; } }
+.shop-banner img { display: block; width: 100%; height: var(--banner-h); object-fit: cover; object-position: 50% 13%; }
+.shop-banner-end { margin-top: clamp(48px, 7vw, 88px); border-top: 1px solid var(--line); }
+.shop-banner-end img { object-position: 50% 50%; }
+.shop-banner-top img { object-position: 50% 22%; }
+.shop-banner-end + .wrap .shop-more { border-top: 0; margin-top: clamp(24px, 3vw, 40px); padding-top: 0; }
+@media (max-width: 700px) { .shop-banner img { aspect-ratio: 4 / 3; height: auto; object-position: 50% 30%; } .shop-banner-end img { object-position: 50% 62%; } .shop-banner-top img { object-position: 50% 42%; } }
 /* Portada: la foto del producto llena su recuadro y respeta el encuadre */
 .mp-media { position: relative; }
 .mp-media img { position: absolute; inset: 0; }
@@ -849,3 +854,10 @@ html.scrolled .to-top:active, html.scrolled .fab-mail:active { transform: scale(
 .hv-sheet .hv-mini + ul { margin-top: 1px; }
 @media (max-width: 700px) { .hv-head { grid-template-columns: 1fr 64px; align-items: start; } .hv-sheet .hv-contact { flex-direction: column; align-items: flex-start; } .hv-sheet .hv-contact > * + *::before { content: none; } .hv .lb-body { padding: 0; } .hv-sheet { border-radius: 0; box-shadow: none; } }
 @media print { .hv { display: none !important; } }
+
+/* Franja con la animación «en manada»: el video es vertical y su fondo amarillo se extiende a lo ancho */
+.shop-band { display: flex; justify-content: center; overflow: hidden; height: var(--banner-h); background: #fee90c; border-block: 1px solid var(--line);
+  margin: 0 calc(-1 * max(var(--gutter), env(safe-area-inset-left, 0px))) clamp(32px, 5vw, 56px); }
+.shop-band-v { display: block; height: 100%; width: auto; background: #fee90c;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+@media (max-width: 700px) { .shop-band { height: auto; aspect-ratio: 1 / 1; } }
