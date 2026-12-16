@@ -640,7 +640,7 @@ h1 abbr, .tile abbr, .next abbr, .lb abbr { text-decoration: none; }
 .shop-banner img { display: block; width: 100%; height: var(--banner-h); object-fit: cover; object-position: 50% 13%; }
 .shop-banner-end { margin-top: clamp(48px, 7vw, 88px); border-top: 1px solid var(--line); }
 .shop-banner-end img { object-position: 50% 50%; }
-.shop-banner-top img { object-position: 50% 22%; }
+.shop-banner-top img { object-position: 50% 55%; }
 .shop-banner-end + .wrap .shop-more { border-top: 0; margin-top: clamp(24px, 3vw, 40px); padding-top: 0; }
 @media (max-width: 700px) { .shop-banner img { aspect-ratio: 4 / 3; height: auto; object-position: 50% 30%; } .shop-banner-end img { object-position: 50% 62%; } .shop-banner-top img { object-position: 50% 42%; } }
 /* Portada: la foto del producto llena su recuadro y respeta el encuadre */
